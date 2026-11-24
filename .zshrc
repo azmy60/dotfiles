@@ -3,7 +3,11 @@ mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/zsh"
 zstyle ':chpwd:*' recent-dirs-file "${XDG_DATA_HOME:-$HOME/.local/share}/zsh/chpwd-recent-dirs"
 
 # Starts zsh's completion itself, so it must come first and replace compinit.
-source /usr/share/zsh/plugins/zsh-autocomplete/zsh-autocomplete.plugin.zsh
+if [ -f "/usr/share/zsh/plugins/zsh-autocomplete/zsh-autocomplete.plugin.zsh" ]; then
+  source /usr/share/zsh/plugins/zsh-autocomplete/zsh-autocomplete.plugin.zsh
+elif [ -f "/opt/homebrew/share/zsh-autocomplete/zsh-autocomplete.plugin.zsh" ]; then
+  source /opt/homebrew/share/zsh-autocomplete/zsh-autocomplete.plugin.zsh
+fi
 
 HISTFILE=~/.zsh_history
 HISTSIZE=10000
@@ -11,6 +15,7 @@ SAVEHIST=10000
 setopt share_history hist_ignore_dups
 
 export PATH="$HOME/.local/bin:$PATH"
+export PROMPT='%n %1~ %# '
 
 eval "$(mise activate zsh)"
 
@@ -18,7 +23,7 @@ eval "$(mise activate zsh)"
 alias start='start-hyprland'
 alias ls='eza'
 alias vim='nvim'
-if [[ -o login && -z $WAYLAND_DISPLAY ]]; then
+if command -v systemctl &> /dev/null && [[ -o login && -z $WAYLAND_DISPLAY ]]; then
   if systemctl is-failed --quiet nix-setup; then
     echo "Installing the nix packages failed. See: journalctl -u nix-setup"
   else
@@ -28,10 +33,6 @@ if [[ -o login && -z $WAYLAND_DISPLAY ]]; then
     echo "Installing llama failed. See: journalctl -u llama-setup"
   fi
 fi
-
-source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
-# Must be sourced last.
-source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
 alias ai-completion="HIP_VISIBLE_DEVICES=0 llama serve \
   --hf-repo ggml-org/Qwen2.5-Coder-1.5B-IQ3_XXS-GGUF --hf-file qwen2.5-coder-1.5b-iq3_xxs-imat.gguf \
@@ -48,3 +49,16 @@ if [[ -n $failed_units ]]; then
   done
 fi
 unset failed_units
+
+# --- zsh plugins that must be sourced last ---
+if [ -f "/usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh" ]; then
+  source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+elif [ -f "/opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]; then
+  source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+fi
+
+if [ -f "/usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]; then
+  source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+elif [ -f "/opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]; then
+  source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+fi
