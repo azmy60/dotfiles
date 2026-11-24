@@ -21,6 +21,10 @@
           ghostty
           hyprlauncher
           hyprshutdown
+          awww
+          eww
+          socat
+          jq
           nautilus
           neovim
           nixgl.packages.x86_64-linux.default

@@ -1,0 +1,13 @@
+[Unit]
+Description=Stream this boot's logs to the dev host
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+# 10.0.2.2 is the host as the VM sees it; dev.sh listens there and prints what it gets.
+ExecStart=/usr/bin/bash -c 'exec journalctl -b -f --no-hostname -o short-precise >/dev/tcp/10.0.2.2/5555'
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

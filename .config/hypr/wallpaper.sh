@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Sets the next wallpaper from the dotfiles' backgrounds and ~/Pictures/Wallpapers, or with "restore" the last one picked.
+set -euo pipefail
+
+dotfiles=$(dirname "$(dirname "$(dirname "$(realpath "$0")")")")
+state=${XDG_STATE_HOME:-$HOME/.local/state}/wallpaper
+
+mapfile -t images < <(find "$dotfiles/assets/backgrounds" ~/Pictures/Wallpapers -maxdepth 1 -type f \
+  \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null | sort)
+if (( ${#images[@]} == 0 )); then
+  exit 0
+fi
+
+current=$(cat "$state" 2>/dev/null || true)
+index=0
+for i in "${!images[@]}"; do
+  if [[ ${images[i]} == "$current" ]]; then
+    index=$i
+    if [[ ${1-} != restore ]]; then
+      index=$(( (i + 1) % ${#images[@]} ))
+    fi
+  fi
+done
+
+mkdir -p "$(dirname "$state")"
+echo "${images[index]}" >"$state"
+awww img "${images[index]}" --transition-type fade --transition-duration 0.5

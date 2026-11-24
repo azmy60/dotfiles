@@ -1,3 +1,7 @@
+# zsh-autocomplete remembers recent dirs here but won't create the folder on a fresh account.
+mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/zsh"
+zstyle ':chpwd:*' recent-dirs-file "${XDG_DATA_HOME:-$HOME/.local/share}/zsh/chpwd-recent-dirs"
+
 # Starts zsh's completion itself, so it must come first and replace compinit.
 source /usr/share/zsh/plugins/zsh-autocomplete/zsh-autocomplete.plugin.zsh
 
@@ -34,3 +38,13 @@ alias ai-completion="HIP_VISIBLE_DEVICES=0 llama serve \
   --host 0.0.0.0 --port 8012 -ngl 99 -fa on -dt 0.1 \
   --ubatch-size 512 --batch-size 1024 \
   --ctx-size 0 --cache-reuse 256"
+
+# First-boot setup runs before anyone logs in, so its failures would otherwise go unnoticed.
+failed_units=$(systemctl --failed --type=service --no-legend --plain 2>/dev/null | awk '{print $1}')
+if [[ -n $failed_units ]]; then
+  print -P "%F{red}Failed services:%f"
+  for unit in ${(f)failed_units}; do
+    print -P "  %F{red}$unit%f  (journalctl -b -u $unit)"
+  done
+fi
+unset failed_units

@@ -1,0 +1,41 @@
+(deflisten workspaces :initial "[]" "~/.config/eww/scripts/workspaces.sh")
+(deflisten window_title :initial "" "~/.config/eww/scripts/window-title.sh")
+(defpoll volume :interval "1s" "~/.config/eww/scripts/volume.sh")
+(defpoll clock :interval "10s" "date '+%a %d %b  %H:%M'")
+(defvar shortcuts_page 0)
+(defvar shortcuts_heading "")
+(defvar shortcuts_shown "[]")
+
+(defwidget workspaces []
+  (box :class "workspaces" :space-evenly false :spacing 4
+    (for ws in workspaces
+      (button :class {ws.active ? "ws active" : "ws"}
+              :onclick "hyprctl dispatch 'hl.dsp.focus({ workspace = ${ws.id} })'"
+        {ws.id}))))
+
+(defwindow bar
+  :monitor 0
+  :geometry (geometry :width "100%" :height "28px" :anchor "top center")
+  :stacking "fg"
+  :exclusive true
+  (centerbox :class "bar"
+    (workspaces)
+    (label :class "title" :limit-width 80 :text window_title)
+    (box :halign "end" :space-evenly false :spacing 16
+      (label :class "volume" :text "VOL ${volume}")
+      (label :class "clock" :text clock))))
+
+(defwindow shortcuts
+  :monitor 0
+  :geometry (geometry :width "560px" :height "236px" :anchor "center")
+  :namespace "eww-shortcuts"
+  :stacking "overlay"
+  (box :class "shortcuts" :orientation "v" :space-evenly false :spacing 12 :valign "fill"
+    (box :space-evenly false
+      (label :class "heading" :hexpand true :xalign 0 :text shortcuts_heading)
+      (label :class "hint" :text "Win + ← →"))
+    (box :orientation "v" :space-evenly false :spacing 6
+      (for shortcut in shortcuts_shown
+        (box :space-evenly false :spacing 16
+          (label :class "keys" :xalign 0 :width 190 :text {shortcut.keys})
+          (label :class "name" :xalign 0 :hexpand true :limit-width 40 :text {shortcut.name}))))))

@@ -4,6 +4,7 @@ Wants=network-online.target
 After=network-online.target nix-daemon.socket
 Before=systemd-user-sessions.service
 Requires=nix-daemon.socket
+RequiresMountsFor=/etc/dotfiles
 
 [Service]
 Type=oneshot
@@ -11,7 +12,7 @@ TimeoutStartSec=infinity
 StandardOutput=journal+console
 ExecStart=/usr/bin/bash -c "grep -q '^experimental-features' /etc/nix/nix.conf || echo 'experimental-features = nix-command flakes' >>/etc/nix/nix.conf"
 # nixGL detects the machine's GPU drivers, which needs --impure.
-ExecStart=/usr/bin/nix profile add --impure --profile /nix/var/nix/profiles/default path:/etc/dotfiles
+ExecStart=/usr/bin/nix profile add --impure --profile /nix/var/nix/profiles/default path:/etc/dotfiles/nix
 ExecStartPost=/usr/bin/systemctl disable nix-setup.service
 
 [Install]

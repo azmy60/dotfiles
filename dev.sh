@@ -3,6 +3,11 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
+auto_install=
+if [[ ${1-} == -y ]]; then
+  auto_install="  - [bash, /s/install.dev.sh, -y]"
+fi
+
 mkdir -p data
 if [[ ! -e data/archlinux.iso ]]; then
   (cd data && quickget archlinux latest)
@@ -25,25 +30,39 @@ cat >data/cidata/user-data <<EOF
 runcmd:
   - [mount, -m, -t, 9p, Public-${USER,,}, /s]
   - [ln, -s, /s/install.dev.sh, /root/install.dev.sh]
+  - [systemctl, enable, --now, /s/services/vm-log.service]
+$auto_install
 EOF
 genisoimage -quiet -output data/cidata.iso -volid cidata -joliet -rock data/cidata/user-data data/cidata/meta-data
 
-# The installed system clones the dotfiles from here, at git://10.0.2.2/dotfiles.git.
-rm -rf data/git
-git clone --quiet --bare . data/git/dotfiles.git
-git daemon --export-all --reuseaddr --base-path="$PWD/data/git" "$PWD/data/git/dotfiles.git" &
-git_daemon=$!
-
-trap 'quickemu --vm quickemu.conf --kill >/dev/null 2>&1 || true; kill $git_daemon 2>/dev/null || true' EXIT
+trap 'quickemu --vm quickemu.conf --kill >/dev/null 2>&1 || true; kill $vm_log 2>/dev/null || true' EXIT
+# The VM's vm-log.service streams its logs here; the firmware never touches the network.
+socat -u TCP-LISTEN:5555,bind=127.0.0.1,reuseaddr,fork - | tee data/vm.log &
+vm_log=$!
 quickemu --vm quickemu.conf --public-dir "$PWD"
 
-cat <<EOF
+if [[ -n $auto_install ]]; then
+  # Skips the boot menu's countdown by pressing Enter on its first entry until the countdown stops.
+  # The menu redraws with escape codes instead of newlines, so split on those to see each tick.
+  (
+    timeout 60 socat -u UNIX-CONNECT:data/quickemu-serial.socket - |
+      stdbuf -o0 tr '\033' '\n' |
+      grep --line-buffered "Boot in" |
+      while read -r _; do
+        echo "sendkey ret" | socat - UNIX-CONNECT:data/quickemu-monitor.socket >/dev/null
+      done
+  ) &
+fi
+
+if [[ -z $auto_install ]]; then
+  cat <<EOF
 
 In the live ISO, run:
 
   ./install.dev.sh
 
 EOF
+fi
 
 while kill -0 "$(cat data/quickemu.pid 2>/dev/null)" 2>/dev/null; do
   sleep 1

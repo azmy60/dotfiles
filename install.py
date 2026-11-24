@@ -264,7 +264,10 @@ def main():
     # 10. Save the configuration
     config["mirror_config"]["custom_servers"] = [{"url": mirror}] if mirror else []
     with open(os.path.join(args.dotfiles, "post-install.sh")) as f:
-        config["custom_commands"] = [f"DOTFILES_REPO={shlex.quote(os.environ['REPO'])}\n{f.read()}"]
+        config["custom_commands"] = [
+            f"SHARED_DOTFILES={shlex.quote(os.environ.get('SHARED_DOTFILES', ''))}\n"
+            f"{f.read()}"
+        ]
     if os.environ.get("ALLOW_ROOT_SSH") == "1":
         config["custom_commands"].append(
             "mkdir -p /etc/ssh/sshd_config.d\n"
@@ -298,7 +301,13 @@ def main():
             "sys.argv[0] = 'archinstall'\n"
             "sys.exit(main())\n"
         ), *archinstall_args]
+    shared_dotfiles = os.environ.get("SHARED_DOTFILES")
+    if shared_dotfiles:
+        # A shared folder can only be mounted once, and the new system needs it.
+        subprocess.run(["umount", args.dotfiles], check=True)
     if subprocess.run(command).returncode != 0:
+        if shared_dotfiles:
+            subprocess.run(["mount", "-t", "9p", "-o", "trans=virtio,version=9p2000.L", shared_dotfiles, args.dotfiles])
         sys.exit("Install failed, not rebooting.")
 
     # 13. Reboot

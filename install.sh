@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export REPO=${REPO:-https://github.com/azmy60/dotfiles.git}
 DOTFILES=${DOTFILES-}
 MIRROR=${MIRROR-}
 QUESTIONARY_WHEEL=questionary-2.1.1-py3-none-any.whl
@@ -15,8 +14,11 @@ sha256sum -c <<<"$QUESTIONARY_SHA256  $QUESTIONARY_WHEEL"
 if [[ -z $DOTFILES ]]; then
   DOTFILES=$PWD/dotfiles
   rm -rf "$DOTFILES"
-  git clone "$REPO" "$DOTFILES"
+  git clone https://github.com/azmy60/dotfiles.git "$DOTFILES"
 fi
 
-# stdin is the piped script, so prompts must read from the terminal.
-exec python -I "$DOTFILES/install.py" "$DOTFILES" "$MIRROR" "$PWD/$QUESTIONARY_WHEEL" "$@" </dev/tty
+# stdin is the piped script, so prompts must read from the terminal, when there is one.
+if { true </dev/tty; } 2>/dev/null; then
+  exec python -I "$DOTFILES/install.py" "$DOTFILES" "$MIRROR" "$PWD/$QUESTIONARY_WHEEL" "$@" </dev/tty
+fi
+exec python -I "$DOTFILES/install.py" "$DOTFILES" "$MIRROR" "$PWD/$QUESTIONARY_WHEEL" "$@"

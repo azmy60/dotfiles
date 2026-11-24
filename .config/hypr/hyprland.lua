@@ -31,6 +31,7 @@ hl.monitor({
 local terminal    = "ghostty"
 local fileManager = "nautilus"
 local menu        = "hyprlauncher"
+local browser     = "firefox"
 
 
 -------------------
@@ -48,6 +49,14 @@ local menu        = "hyprlauncher"
 --   hl.exec_cmd("waybar & hyprpaper & firefox")
 -- end)
 
+
+hl.on("hyprland.start", function ()
+  -- The watcher opens eww windows, so the eww daemon has to be up first.
+  hl.exec_cmd("eww daemon && eww open bar && ~/.config/eww/scripts/empty-workspace-shortcuts.sh")
+  hl.exec_cmd("awww-daemon")
+  -- awww-daemon needs a moment before it accepts a wallpaper.
+  hl.exec_cmd("sleep 1 && ~/.config/hypr/wallpaper.sh restore")
+end)
 
 -------------------------------
 ---- ENVIRONMENT VARIABLES ----
@@ -264,56 +273,87 @@ hl.device({
 
 local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 
+-- Every shortcut needs a name, so the shortcut list on empty workspaces can say what it does.
+local shortcuts = {}
+local function bind(keys, name, action, opts)
+    assert(name, "shortcut " .. keys .. " has no name")
+    local label = keys:gsub("SUPER", "Win"):gsub("slash", "/"):gsub("mouse:272", "left click"):gsub("mouse:273", "right click")
+    table.insert(shortcuts, label .. "\t" .. name)
+    opts = opts or {}
+    opts.description = name
+    -- Shortcuts keep working while the shortcut overlay's submap is active, unless it overrides them.
+    if opts.submap_universal == nil then
+        opts.submap_universal = true
+    end
+    return hl.bind(keys, action, opts)
+end
+
 -- Example binds, see https://wiki.hypr.land/configuring/core/binds/ for more
-hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal))
-local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
+bind(mainMod .. " + Return", "Open terminal", hl.dsp.exec_cmd(terminal))
+bind(mainMod .. " + B", "Open browser", hl.dsp.exec_cmd(browser))
+bind(mainMod .. " + space", "Open launcher", hl.dsp.exec_cmd(menu))
+bind(mainMod .. " + N", "Next wallpaper", hl.dsp.exec_cmd("~/.config/hypr/wallpaper.sh"))
+bind(mainMod .. " + M", "Log out", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
+bind(mainMod .. " + slash", "Show or hide shortcuts", hl.dsp.exec_cmd("~/.config/eww/scripts/shortcuts-overlay.sh toggle"))
+local closeWindowBind = bind(mainMod .. " + Q", "Close window", hl.dsp.window.close())
 -- closeWindowBind:set_enabled(false)
-hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
-hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
-hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mainMod .. " + space", hl.dsp.exec_cmd(menu))
-hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
-hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
+bind(mainMod .. " + E", "Open file manager", hl.dsp.exec_cmd(fileManager))
+bind(mainMod .. " + V", "Toggle floating", hl.dsp.window.float({ action = "toggle" }))
+bind(mainMod .. " + P", "Toggle pseudo-tiling", hl.dsp.window.pseudo())
+bind(mainMod .. " + J", "Toggle split direction", hl.dsp.layout("togglesplit"))    -- dwindle only
 
 -- Move focus with mainMod + arrow keys
-hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
-hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))
-hl.bind(mainMod .. " + up",    hl.dsp.focus({ direction = "up" }))
-hl.bind(mainMod .. " + down",  hl.dsp.focus({ direction = "down" }))
+bind(mainMod .. " + left", "Focus left / previous shortcuts page", hl.dsp.focus({ direction = "left" }), { submap_universal = false })
+bind(mainMod .. " + right", "Focus right / next shortcuts page", hl.dsp.focus({ direction = "right" }), { submap_universal = false })
+bind(mainMod .. " + up", "Focus up",    hl.dsp.focus({ direction = "up" }))
+bind(mainMod .. " + down", "Focus down",  hl.dsp.focus({ direction = "down" }))
 
 -- Switch workspaces with mainMod + [0-9]
 -- Move active window to a workspace with mainMod + SHIFT + [0-9]
 for i = 1, 10 do
     local key = i % 10 -- 10 maps to key 0
-    hl.bind(mainMod .. " + " .. key,             hl.dsp.focus({ workspace = i}))
-    hl.bind(mainMod .. " + SHIFT + " .. key,     hl.dsp.window.move({ workspace = i }))
+    bind(mainMod .. " + " .. key, "Go to workspace " .. i,             hl.dsp.focus({ workspace = i}))
+    bind(mainMod .. " + SHIFT + " .. key, "Move window to workspace " .. i,     hl.dsp.window.move({ workspace = i }))
 end
 
 -- Example special workspace (scratchpad)
-hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
+bind(mainMod .. " + S", "Toggle scratchpad",         hl.dsp.workspace.toggle_special("magic"))
+bind(mainMod .. " + SHIFT + S", "Move window to scratchpad", hl.dsp.window.move({ workspace = "special:magic" }))
 
 -- Scroll through existing workspaces with mainMod + scroll
-hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
-hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
+bind(mainMod .. " + mouse_down", "Next workspace", hl.dsp.focus({ workspace = "e+1" }))
+bind(mainMod .. " + mouse_up", "Previous workspace",   hl.dsp.focus({ workspace = "e-1" }))
 
 -- Move/resize windows with mainMod + LMB/RMB and dragging
-hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
-hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+bind(mainMod .. " + mouse:272", "Drag window", hl.dsp.window.drag(),   { mouse = true })
+bind(mainMod .. " + mouse:273", "Resize window", hl.dsp.window.resize(), { mouse = true })
 
 -- Laptop multimedia keys for volume and LCD brightness
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true })
-hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true, repeating = true })
-hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessUp",  hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),                  { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown",hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"),                  { locked = true, repeating = true })
+bind("XF86AudioRaiseVolume", "Volume up", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
+bind("XF86AudioLowerVolume", "Volume down", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true })
+bind("XF86AudioMute", "Mute",        hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true, repeating = true })
+bind("XF86AudioMicMute", "Mute microphone",     hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true, repeating = true })
+bind("XF86MonBrightnessUp", "Brightness up",  hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),                  { locked = true, repeating = true })
+bind("XF86MonBrightnessDown", "Brightness down",hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"),                  { locked = true, repeating = true })
 
 -- Requires playerctl
-hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
-hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
+bind("XF86AudioNext", "Next track",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
+bind("XF86AudioPause", "Play/pause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+bind("XF86AudioPlay", "Play/pause",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+bind("XF86AudioPrev", "Previous track",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
+
+-- Only active while the shortcut overlay shows; its watcher enters and leaves this submap.
+hl.define_submap("shortcuts", function()
+    hl.bind(mainMod .. " + left", hl.dsp.exec_cmd("~/.config/eww/scripts/shortcuts-page.sh previous"))
+    hl.bind(mainMod .. " + right", hl.dsp.exec_cmd("~/.config/eww/scripts/shortcuts-page.sh next"))
+    hl.bind("Escape", hl.dsp.exec_cmd("~/.config/eww/scripts/shortcuts-overlay.sh close"))
+end)
+
+local shortcuts_file = io.open(os.getenv("XDG_RUNTIME_DIR") .. "/hypr-shortcuts.tsv", "w")
+if shortcuts_file then
+    shortcuts_file:write(table.concat(shortcuts, "\n"), "\n")
+    shortcuts_file:close()
+end
 
 
 --------------------------------
@@ -346,6 +386,13 @@ hl.window_rule({
     },
 
     no_focus = true,
+})
+
+hl.layer_rule({
+    name  = "blur-shortcuts-overlay",
+    match = { namespace = "^eww-shortcuts$" },
+    blur  = true,
+    ignore_alpha = 0.1,
 })
 
 -- Layer rules also return a handle.
