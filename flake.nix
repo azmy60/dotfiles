@@ -1,5 +1,5 @@
 {
-  description = "Packages installed by arch-bootstrap";
+  description = "Packages installed by dotfiles";
 
   inputs = {
     nixpkgs.url = "https://releases.nixos.org/nixpkgs/nixpkgs-26.11pre1125786.680275f0bb6a/nixexprs.tar.zst";
@@ -15,7 +15,7 @@
     in
     {
       packages.x86_64-linux.default = pkgs.buildEnv {
-        name = "arch-bootstrap-packages";
+        name = "dotfiles-packages";
         paths = with pkgs; [
           hyprland
           ghostty

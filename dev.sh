@@ -19,7 +19,7 @@ if [[ -e data/disk.qcow2 ]]; then
 fi
 # The live ISO's cloud-init reads this at boot and mounts the repo share and links install.dev.sh into /root.
 mkdir -p data/cidata
-echo "instance-id: arch-bootstrap-dev" >data/cidata/meta-data
+echo "instance-id: dotfiles-dev" >data/cidata/meta-data
 cat >data/cidata/user-data <<EOF
 #cloud-config
 runcmd:
@@ -28,7 +28,13 @@ runcmd:
 EOF
 genisoimage -quiet -output data/cidata.iso -volid cidata -joliet -rock data/cidata/user-data data/cidata/meta-data
 
-trap 'quickemu --vm quickemu.conf --kill >/dev/null 2>&1 || true' EXIT
+# The installed system clones the dotfiles from here, at git://10.0.2.2/dotfiles.git.
+rm -rf data/git
+git clone --quiet --bare . data/git/dotfiles.git
+git daemon --export-all --reuseaddr --base-path="$PWD/data/git" "$PWD/data/git/dotfiles.git" &
+git_daemon=$!
+
+trap 'quickemu --vm quickemu.conf --kill >/dev/null 2>&1 || true; kill $git_daemon 2>/dev/null || true' EXIT
 quickemu --vm quickemu.conf --public-dir "$PWD"
 
 cat <<EOF

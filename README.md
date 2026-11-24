@@ -26,7 +26,7 @@ On an existing machine, just inspect the config files manually.
 You can develop and test this in any environment. You don't need arch.
 
 Just make sure you have [quickemu](https://github.com/quickemu-project/quickemu),
-`docker` and `genisoimage` installed.
+`docker`, `genisoimage` and `git daemon` (the `git-daemon` package on Fedora) installed.
 
 After that, run `./dev.sh`.
 

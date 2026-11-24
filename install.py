@@ -3,6 +3,7 @@ import copy
 import json
 import os
 import re
+import shlex
 import stat
 import subprocess
 import sys
@@ -12,7 +13,8 @@ parser = argparse.ArgumentParser(
     usage="curl -fsSL https://azmy60.github.io/dotfiles/install.sh | bash -s -- [options]",
     description="Installs Arch Linux with these dotfiles. Run it from the Arch live ISO.",
 )
-# install.sh passes these two before the user's options.
+# Filled in by install.sh, not typed by the user.
+parser.add_argument("dotfiles", help=argparse.SUPPRESS)
 parser.add_argument("mirror", help=argparse.SUPPRESS)
 parser.add_argument("questionary_wheel", help=argparse.SUPPRESS)
 parser.add_argument("-y", "--yes", action="store_true", help="accept every default without prompting")
@@ -44,7 +46,7 @@ def main():
         return answers
 
     # 1. Load the install config
-    with open("user_configuration.json") as f:
+    with open(os.path.join(args.dotfiles, "user_configuration.json")) as f:
         config = json.load(f)
     device = config["disk_config"]["device_modifications"][0]
 
@@ -255,28 +257,8 @@ def main():
 
     # 10. Save the configuration
     config["mirror_config"]["custom_servers"] = [{"url": mirror}] if mirror else []
-    # Files copied into the new system before post-install.sh runs there.
-    files = {
-        "/etc/arch-bootstrap/nix/flake.nix": "flake.nix",
-        "/etc/arch-bootstrap/nix/flake.lock": "flake.lock",
-        "/etc/systemd/system/ufw-allow-ssh.service": "ufw-allow-ssh.service",
-        "/etc/systemd/system/nix-setup.service": "nix-setup.service",
-        "/etc/systemd/system/llama-setup.service": "llama-setup.service",
-        "/etc/skel/.zshrc": "zshrc",
-        "/etc/xdg/hypr/hyprland.lua": "hyprland.lua",
-        "/etc/gitconfig": "gitconfig",
-        "/etc/tmux.conf": "tmux.conf",
-        "/etc/skel/.config/ghostty/config": "ghostty.config",
-    }
-    config["custom_commands"] = []
-    for target, source in files.items():
-        with open(source) as f:
-            content = f.read()
-        config["custom_commands"].append(
-            f"mkdir -p {os.path.dirname(target)}\ncat >{target} <<'FILE_EOF'\n{content}FILE_EOF\n"
-        )
-    with open("post-install.sh") as f:
-        config["custom_commands"].append(f.read())
+    with open(os.path.join(args.dotfiles, "post-install.sh")) as f:
+        config["custom_commands"] = [f"DOTFILES_REPO={shlex.quote(os.environ['REPO'])}\n{f.read()}"]
     if os.environ.get("ALLOW_ROOT_SSH") == "1":
         config["custom_commands"].append(
             "mkdir -p /etc/ssh/sshd_config.d\n"

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+dir=$(dirname "$(dirname "$(realpath "$0")")")
+echo "$dir"
+# The repo is owned by root, so git refuses to read it for other users without this.
+git -c safe.directory="$dir" -C "$dir" remote get-url origin

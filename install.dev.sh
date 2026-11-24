@@ -2,7 +2,9 @@
 set -euo pipefail
 
 dir=$(dirname "$(realpath "$0")")
-export REPO=file://$dir
+export DOTFILES=$dir
+# Served by dev.sh on the host.
+export REPO=git://10.0.2.2/dotfiles.git
 export MIRROR='http://10.0.2.2:9129/repo/archlinux/$repo/os/$arch'
 export SKIP_COUNTDOWN=1
 export ARCHINSTALL_FLAGS='--skip-wkd --skip-ntp --skip-version-check --no-pkg-lookups'
