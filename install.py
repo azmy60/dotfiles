@@ -17,7 +17,8 @@ parser = argparse.ArgumentParser(
 parser.add_argument("dotfiles", help=argparse.SUPPRESS)
 parser.add_argument("mirror", help=argparse.SUPPRESS)
 parser.add_argument("questionary_wheel", help=argparse.SUPPRESS)
-parser.add_argument("-y", "--yes", action="store_true", help="accept every default without prompting")
+if os.environ.get("DEV") == "1":
+    parser.add_argument("-y", "--yes", action="store_true", help="accept every default without prompting")
 parser.add_argument("--dry-run", action="store_true", help="go through the prompts without running archinstall")
 args = parser.parse_args()
 
@@ -28,7 +29,7 @@ import questionary
 def main():
     mirror = args.mirror
     dry_run = args.dry_run
-    yes = args.yes
+    yes = getattr(args, "yes", False)
 
     def ask(questions):
         if not yes:
@@ -191,6 +192,7 @@ def main():
     ).stdout.strip()
 
     # 9. Create users
+    default_username = os.environ.get("DEFAULT_USERNAME", "")
     default_user_password = os.environ.get("DEFAULT_USER_PASSWORD", "")
     user_hint = f" (default={default_user_password})" if default_user_password else ""
     users = []
@@ -199,12 +201,13 @@ def main():
             "type": "confirm",
             "name": "create",
             "message": "Create a new user?",
-            "default": False,
+            "default": True,
         },
         {
             "type": "text",
             "name": "username",
             "message": "Username:",
+            "default": default_username,
             "when": lambda a: a["create"],
             "validate": lambda name: (
                 "Lowercase letters, digits, _ and -, starting with a letter or _"
@@ -254,6 +257,9 @@ def main():
             "sudo": answers["sudo"],
             "groups": [],
         })
+        # Stop here so we only create one user for -y option
+        if yes:
+            break
 
     # 10. Save the configuration
     config["mirror_config"]["custom_servers"] = [{"url": mirror}] if mirror else []
