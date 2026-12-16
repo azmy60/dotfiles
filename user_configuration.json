@@ -166,7 +166,15 @@
         "steam",
         "xdg-desktop-portal-hyprland",
         "ttf-iosevka-nerd",
-        "spice-vdagent"
+        "spice-vdagent",
+        "plymouth",
+        "hyprlock",
+        "mako",
+        "libnotify",
+        "grim",
+        "slurp",
+        "wf-recorder",
+        "wl-clipboard"
     ],
     "pacman_config": {
         "color": true,

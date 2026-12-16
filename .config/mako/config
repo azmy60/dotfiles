@@ -1,0 +1,11 @@
+font=Iosevka Nerd Font 11
+background-color=#141414e6
+text-color=#e0e0e0
+border-color=#8ab4f8
+# Overrides the border with the wallpaper's accent; wallpaper.sh writes it.
+include=~/.local/state/mako-accent
+border-radius=8
+default-timeout=5000
+
+[mode=do-not-disturb]
+invisible=1

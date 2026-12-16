@@ -25,13 +25,22 @@ On an existing machine, just inspect the config files manually.
 
 You can develop and test this in any environment. You don't need arch.
 
-Just make sure you have [quickemu](https://github.com/quickemu-project/quickemu),
+Just make sure you have [mise](https://mise.jdx.dev), [quickemu](https://github.com/quickemu-project/quickemu),
 `docker` and `genisoimage` installed.
 
-After that, run `./dev.sh`.
+After that, run:
 
-In the live ISO, run `./install.dev.sh`.
+```bash
+mise trust
+mise install
+mise run dev
+```
+
+In the live ISO, run `./dotfiles/install.dev.sh`. There `dotfiles` links to this folder, so edits show up right away.
 
 To go through the prompts without running archinstall, add `--dry-run` to the end.
 
-Add `-y` to accept every default without prompting.
+It only asks for the disk; everything else takes its default.
+
+Once installed and logged in, edits to `.config` reload in the VM as you save them.
+`mise run dev` starts the watcher; if the VM is already running, start it with `mise exec -- ./watch.dev.mjs`.

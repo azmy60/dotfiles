@@ -10,9 +10,10 @@ RequiresMountsFor=/etc/dotfiles
 Type=oneshot
 TimeoutStartSec=infinity
 StandardOutput=journal+console
+EnvironmentFile=-/etc/nix/dotfiles-setup.env
 ExecStart=/usr/bin/bash -c "grep -q '^experimental-features' /etc/nix/nix.conf || echo 'experimental-features = nix-command flakes' >>/etc/nix/nix.conf"
 # nixGL detects the machine's GPU drivers, which needs --impure.
-ExecStart=/usr/bin/nix profile add --impure --profile /nix/var/nix/profiles/default path:/etc/dotfiles/nix
+ExecStart=/usr/bin/nix profile add --impure $NIX_FLAGS --profile /nix/var/nix/profiles/default path:/etc/dotfiles/nix
 ExecStartPost=/usr/bin/systemctl disable nix-setup.service
 
 [Install]

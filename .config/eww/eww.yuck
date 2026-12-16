@@ -1,10 +1,19 @@
 (deflisten workspaces :initial "[]" "~/.config/eww/scripts/workspaces.sh")
 (deflisten window_title :initial "" "~/.config/eww/scripts/window-title.sh")
+(deflisten accent :initial "#8ab4f8" "~/.config/eww/scripts/accent.sh")
 (defpoll volume :interval "1s" "~/.config/eww/scripts/volume.sh")
 (defpoll clock :interval "10s" "date '+%a %d %b  %H:%M'")
 (defvar shortcuts_page 0)
 (defvar shortcuts_heading "")
 (defvar shortcuts_shown "[]")
+(defvar launching "")
+(defvar home_rows "[]")
+(defvar home_last_row "[]")
+(defvar home_expanded false)
+(defvar menu_cards "[]")
+(defvar dnd false)
+(defvar recording false)
+(defpoll spinner_frame :initial "." :interval "200ms" :run-while {launching != ""} "~/.config/eww/scripts/spinner-frame.sh")
 
 (defwidget workspaces []
   (box :class "workspaces" :space-evenly false :spacing 4
@@ -25,11 +34,7 @@
       (label :class "volume" :text "VOL ${volume}")
       (label :class "clock" :text clock))))
 
-(defwindow shortcuts
-  :monitor 0
-  :geometry (geometry :width "560px" :height "236px" :anchor "center")
-  :namespace "eww-shortcuts"
-  :stacking "overlay"
+(defwidget shortcut-list []
   (box :class "shortcuts" :orientation "v" :space-evenly false :spacing 12 :valign "fill"
     (box :space-evenly false
       (label :class "heading" :hexpand true :xalign 0 :text shortcuts_heading)
@@ -37,5 +42,72 @@
     (box :orientation "v" :space-evenly false :spacing 6
       (for shortcut in shortcuts_shown
         (box :space-evenly false :spacing 16
-          (label :class "keys" :xalign 0 :width 190 :text {shortcut.keys})
+          (label :class "keys" :style "color: ${accent};" :xalign 0 :width 190 :text {shortcut.keys})
           (label :class "name" :xalign 0 :hexpand true :limit-width 40 :text {shortcut.name}))))))
+
+(defwindow shortcuts
+  :monitor 0
+  :geometry (geometry :width "560px" :height "236px" :anchor "center")
+  :namespace "eww-shortcuts"
+  :stacking "overlay"
+  (shortcut-list))
+
+; An "app" card launches a program and shows a loader until its window appears; an "action" card just runs its command.
+(defwidget card [icon name command type ?danger]
+  (button :class {danger == true || (name == "Record" && recording) ? "card danger" : "card"}
+          :style "color: ${accent};"
+          :onclick {type == "app" ? "~/.config/eww/scripts/launch.sh '${name}' '${command}'" : command}
+    (box :orientation "v" :space-evenly false :valign "center" :spacing 12
+      (box :height 56 :space-evenly false :halign "center"
+        (image :visible {launching != name} :path "${EWW_CONFIG_DIR}/icons/${icon}.svg" :image-width 56 :image-height 56)
+        (label :class "card-loader" :visible {launching == name} :text spinner_frame))
+      (label :class "card-name" :text {name == "Record" && recording ? "Stop recording" : name}))))
+
+(defwidget home-card [c]
+  (card :icon {(c?.icon_on ?: "") != "" && dnd ? c.icon_on : c.icon}
+        :name {c.name} :command {c.command} :type {c.type}))
+
+; Takes the keyboard so arrow keys move between cards and Enter opens one.
+(defwindow home
+  :monitor 0
+  :geometry (geometry :width "100%" :height "100%" :anchor "center")
+  :namespace "eww-home"
+  :stacking "fg"
+  :focusable "exclusive"
+  (box :class "home" :orientation "v" :space-evenly false :spacing 24
+    (box :orientation "v" :vexpand true :valign "center" :halign "center" :space-evenly false :spacing 24
+      (box :orientation "v" :space-evenly false :spacing 24 :visible {arraylength(home_rows) > 0}
+        (for row in home_rows
+          (box :halign "center" :space-evenly false :spacing 24
+            (for c in row
+              (home-card :c c)))))
+      ; Cards in a loop are rebuilt when the list changes, so "Show more" sits outside it to keep the keyboard focus.
+      (box :halign "center" :space-evenly false :spacing 24
+        (box :space-evenly false :spacing 24 :visible {arraylength(home_last_row) > 0}
+          (for c in home_last_row
+            (home-card :c c)))
+        (card :icon {home_expanded ? "chevron-up" : "ellipsis"} :name {home_expanded ? "Show less" : "Show more"}
+              :command "~/.config/eww/scripts/home-layout.sh toggle" :type "action")))
+    (box :class "home-shortcuts" :width 560 :height 236 :halign "center"
+      (shortcut-list))))
+
+(defwindow menu
+  :monitor 0
+  :geometry (geometry :width "100%" :height "100%" :anchor "center")
+  :namespace "eww-menu"
+  :stacking "overlay"
+  :focusable "exclusive"
+  (eventbox :class "menu-backdrop" :onclick "~/.config/eww/scripts/menu.sh close"
+    (box :halign "center" :valign "center" :space-evenly false :spacing 24
+      (for c in menu_cards
+        (card :icon {c.icon} :name {c.name} :command {c.command} :type {c.type}
+              :danger {c?.danger ?: false})))))
+
+; The only thing left on screen while the UI is hidden on this workspace.
+(defwindow show-ui
+  :monitor 0
+  :geometry (geometry :anchor "bottom right" :x "24px" :y "24px")
+  :namespace "eww-show-ui"
+  :stacking "overlay"
+  (button :class "show-ui" :style "color: ${accent};" :tooltip "Show UI" :onclick "~/.config/eww/scripts/hide-ui.sh show"
+    (image :path "${EWW_CONFIG_DIR}/icons/eye.svg" :image-width 24 :image-height 24)))

@@ -77,6 +77,7 @@ return {
     end,
     view = {
       side = "right",
+      width = { min = 30, max = 60 },
     },
     renderer = {
       icons = {

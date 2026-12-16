@@ -17,8 +17,6 @@ parser = argparse.ArgumentParser(
 parser.add_argument("dotfiles", help=argparse.SUPPRESS)
 parser.add_argument("mirror", help=argparse.SUPPRESS)
 parser.add_argument("questionary_wheel", help=argparse.SUPPRESS)
-if os.environ.get("DEV") == "1":
-    parser.add_argument("-y", "--yes", action="store_true", help="accept every default without prompting")
 parser.add_argument("--dry-run", action="store_true", help="go through the prompts without running archinstall")
 args = parser.parse_args()
 
@@ -29,10 +27,11 @@ import questionary
 def main():
     mirror = args.mirror
     dry_run = args.dry_run
-    yes = getattr(args, "yes", False)
+    # In dev, only the disk is worth choosing; everything else takes its default.
+    auto = os.environ.get("DEV") == "1"
 
-    def ask(questions):
-        if not yes:
+    def ask(questions, auto=auto):
+        if not auto:
             return questionary.unsafe_prompt(questions)
         answers = {}
         for question in questions:
@@ -40,7 +39,7 @@ def main():
                 continue
             value = question.get("default", "")
             if "validate" in question and question["validate"](value) is not True:
-                sys.exit(f"-y: no usable default for \"{question['message']}\"")
+                sys.exit(f"No usable default for \"{question['message']}\"")
             if "filter" in question:
                 value = question["filter"](value)
             answers[question["name"]] = value
@@ -79,7 +78,9 @@ def main():
             "style": questionary.Style([("question", "fg:#ffffff bg:#cc0000 bold")]),
         },
     ]
-    disk = ask(disk_questions)["disk"]
+    if auto:
+        disk_questions = disk_questions[:1]
+    disk = ask(disk_questions, auto=False)["disk"]
     if not stat.S_ISBLK(os.stat(disk).st_mode):
         sys.exit(f"{disk} is not a block device.")
 
@@ -88,9 +89,8 @@ def main():
         ram_bytes = int(f.readline().split()[1]) * 1024
     mib = 1024 * 1024
     swap_bytes = min(2 * ram_bytes, 8 * 1024**3) // mib * mib
-    friendly_swap_bytes = f"{swap_bytes / 1024**3:.1f} GiB"
 
-    # 5. Ask about /home
+    # 5. Find free space
     disk_bytes = int(subprocess.run(
         ["blockdev", "--getsize64", disk], capture_output=True, text=True, check=True,
     ).stdout)
@@ -98,70 +98,28 @@ def main():
     root_start = device["partitions"][1]["start"]["value"]
     # Root and /home share what's left, minus 1 MiB at the end for the backup GPT.
     free_bytes = disk_bytes - root_start - swap_bytes - mib
-    max_root_gib = (free_bytes - gib) // gib
-    home_questions = [
-        {
-            "type": "confirm",
-            "name": "home",
-            "message": "Put /home on its own partition?",
-            "default": True,
-        },
-        {
-            "type": "text",
-            "name": "root_gib",
-            "message": f"Root size in GiB (max {max_root_gib} GiB):",
-            "default": str(min(50, max_root_gib)),
-            "when": lambda a: a["home"],
-            "validate": lambda v: (
-                v.isdigit() and 1 <= int(v) <= max_root_gib
-            ) or f"Enter a whole number from 1 to {max_root_gib}",
-        },
-    ]
-    home_answers = ask(home_questions)
 
     # 6. Size the partitions for that disk
     device["device"] = disk
     esp, root, swap = device["partitions"]
-    if home_answers["home"]:
-        root["size"]["value"] = int(home_answers["root_gib"]) * gib
-        home = copy.deepcopy(root)
-        home["mountpoint"] = "/home"
-        home["obj_id"] = str(uuid.uuid4())
-        home["start"]["value"] = root["start"]["value"] + root["size"]["value"]
-        home["size"]["value"] = free_bytes - root["size"]["value"]
-        device["partitions"] = [esp, root, home, swap]
-        before_swap = home
-    else:
-        root["size"]["value"] = free_bytes
-        before_swap = root
-    swap["start"]["value"] = before_swap["start"]["value"] + before_swap["size"]["value"]
+    home_bytes = (5 if os.environ.get("DEV") == "1" else 1) * gib
+    root["size"]["value"] = free_bytes - home_bytes
+    home = copy.deepcopy(root)
+    home["mountpoint"] = "/home"
+    home["obj_id"] = str(uuid.uuid4())
+    home["start"]["value"] = root["start"]["value"] + root["size"]["value"]
+    home["size"]["value"] = free_bytes - root["size"]["value"]
+    device["partitions"] = [esp, root, home, swap]
+    swap["start"]["value"] = home["start"]["value"] + home["size"]["value"]
     swap["size"]["value"] = swap_bytes
 
-    # 7. Confirm the partition layout
-    layout = [("/boot", "fat32", "1 GiB", "EFI")]
-    if home_answers["home"]:
-        layout.append(("/", "ext4", f"{root['size']['value'] / gib:.1f} GiB", "root"))
-        layout.append(("/home", "ext4", f"{home['size']['value'] / gib:.1f} GiB", "home, rest of the disk"))
-    else:
-        layout.append(("/", "ext4", f"{root['size']['value'] / gib:.1f} GiB", "root, rest of the disk"))
-    layout.append(("[SWAP]", "linux-swap", friendly_swap_bytes, "swap, 2x RAM, max 8 GiB"))
-    layout_lines = "".join(
-        f"  - {path:<6} {fs:<11} {size:<18} ({description})\n"
-        for path, fs, size, description in layout
-    )
-    layout_questions = [
-        {
-            "type": "press_any_key_to_continue",
-            "name": "layout",
-            "message": (
-                f"RAM: {ram_bytes / gib:.1f} GiB\n"
-                "Layout:\n"
-                f"{layout_lines}"
-                "Press any key to continue, Ctrl-C to abort."
-            ),
-        },
-    ]
-    ask(layout_questions)
+    # 7. Let archinstall's partition menu adjust our layout
+    with open("user_configuration.json", "w") as f:
+        json.dump(config, f, indent=4)
+    if subprocess.run(["python", os.path.join(args.dotfiles, "disk_menu.py"), "user_configuration.json"]).returncode != 0:
+        sys.exit("Aborted.")
+    with open("user_configuration.json") as f:
+        config["disk_config"] = json.load(f)["disk_config"]
 
     # 8. Set the root password
     default_root_password = os.environ.get("DEFAULT_ROOT_PASSWORD", "")
@@ -257,8 +215,8 @@ def main():
             "sudo": answers["sudo"],
             "groups": [],
         })
-        # Stop here so we only create one user for -y option
-        if yes:
+        # Stop here so the defaults only create one user.
+        if auto:
             break
 
     # 10. Save the configuration
@@ -266,6 +224,7 @@ def main():
     with open(os.path.join(args.dotfiles, "post-install.sh")) as f:
         config["custom_commands"] = [
             f"SHARED_DOTFILES={shlex.quote(os.environ.get('SHARED_DOTFILES', ''))}\n"
+            f"NIX_CACHE={shlex.quote(os.environ.get('NIX_CACHE', ''))}\n"
             f"{f.read()}"
         ]
     if os.environ.get("ALLOW_ROOT_SSH") == "1":

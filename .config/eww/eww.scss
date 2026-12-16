@@ -38,5 +38,62 @@
 }
 
 .keys {
-  color: #8ab4f8;
+  font-weight: bold;
+}
+
+.home {
+  padding: 24px;
+}
+
+.card {
+  min-width: 200px;
+  min-height: 200px;
+  background-color: rgba(20, 20, 20, 0.2);
+  border: 2px solid transparent;
+  border-radius: 16px;
+  transition: 50ms ease-in-out;
+}
+
+/* The text color is the wallpaper's accent, set in eww.yuck. */
+.card:hover,
+.card:focus {
+  background-color: rgba(10, 10, 10, 0.6);
+  border-color: currentColor;
+}
+
+.card.danger {
+  background-color: #c62828;
+}
+
+.card.danger:hover,
+.card.danger:focus {
+  background-color: #8e1b1b;
+  border-color: #ff6b6b;
+}
+
+/* Small enough to fit the icon's height, so the name doesn't move while loading. */
+.card-loader {
+  font-size: 44px;
+}
+
+.card-name {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.menu-backdrop {
+  background-color: rgba(0, 0, 0, 0.6);
+}
+
+.show-ui {
+  background-color: rgba(20, 20, 20, 0.6);
+  border: 2px solid transparent;
+  border-radius: 12px;
+  padding: 8px 12px;
+  transition: 100ms ease-in-out;
+}
+
+.show-ui:hover {
+  background-color: rgba(10, 10, 10, 0.85);
+  border-color: currentColor;
 }

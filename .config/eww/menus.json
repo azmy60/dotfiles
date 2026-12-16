@@ -1,0 +1,61 @@
+{
+  "power": [
+    {
+      "icon": "arrow-left",
+      "name": "Back",
+      "command": "~/.config/eww/scripts/menu.sh close",
+      "type": "action"
+    },
+    {
+      "icon": "lock",
+      "name": "Lock",
+      "command": "~/.config/eww/scripts/menu.sh close && hyprlock",
+      "type": "action"
+    },
+    {
+      "icon": "moon",
+      "name": "Sleep",
+      "command": "~/.config/eww/scripts/menu.sh close && systemctl suspend",
+      "type": "action"
+    },
+    {
+      "icon": "rotate-cw",
+      "name": "Reboot",
+      "command": "~/.config/eww/scripts/menu.sh close && systemctl reboot",
+      "type": "action"
+    },
+    {
+      "icon": "log-out",
+      "name": "Log out",
+      "command": "~/.config/eww/scripts/menu.sh close && (command -v hyprshutdown >/dev/null && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()')",
+      "type": "action"
+    },
+    {
+      "icon": "power",
+      "name": "Shut down",
+      "command": "~/.config/eww/scripts/menu.sh close && systemctl poweroff",
+      "danger": true,
+      "type": "action"
+    }
+  ],
+  "capture": [
+    {
+      "icon": "arrow-left",
+      "name": "Back",
+      "command": "~/.config/eww/scripts/menu.sh close",
+      "type": "action"
+    },
+    {
+      "icon": "crop",
+      "name": "Screenshot",
+      "command": "~/.config/eww/scripts/menu.sh close && ~/.config/eww/scripts/capture.sh screenshot",
+      "type": "action"
+    },
+    {
+      "icon": "video",
+      "name": "Record",
+      "command": "~/.config/eww/scripts/menu.sh close && ~/.config/eww/scripts/capture.sh record",
+      "type": "action"
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+[
+  {
+    "icon": "globe",
+    "name": "Browser",
+    "command": "firefox",
+    "type": "app",
+    "pinned": true
+  },
+  {
+    "icon": "terminal",
+    "name": "Terminal",
+    "command": "ghostty",
+    "type": "app",
+    "pinned": true
+  },
+  {
+    "icon": "folder",
+    "name": "Files",
+    "command": "nautilus",
+    "type": "app",
+    "pinned": false
+  },
+  {
+    "icon": "steam",
+    "name": "Steam",
+    "command": "steam",
+    "type": "app",
+    "pinned": true
+  },
+  {
+    "icon": "cast",
+    "name": "Sunshine",
+    "command": "sunshine",
+    "type": "app",
+    "pinned": false
+  },
+  {
+    "icon": "twitch",
+    "name": "case",
+    "command": "firefox --new-window https://www.twitch.tv/caseoh_ --new-tab https://www.youtube.com/@caseoh_",
+    "type": "app",
+    "pinned": true
+  },
+  {
+    "icon": "bell",
+    "icon_on": "bell-off",
+    "name": "Do not disturb",
+    "command": "~/.config/eww/scripts/dnd.sh toggle",
+    "type": "action",
+    "pinned": false
+  },
+  {
+    "icon": "camera",
+    "name": "Capture",
+    "command": "~/.config/eww/scripts/menu.sh open capture",
+    "type": "action",
+    "pinned": false
+  },
+  {
+    "icon": "eye-off",
+    "name": "Hide UI",
+    "command": "~/.config/eww/scripts/hide-ui.sh hide",
+    "type": "action",
+    "pinned": false
+  },
+  {
+    "icon": "power",
+    "name": "Power",
+    "command": "~/.config/eww/scripts/menu.sh open power",
+    "type": "action",
+    "pinned": false
+  }
+]

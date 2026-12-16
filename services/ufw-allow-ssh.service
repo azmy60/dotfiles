@@ -1,11 +1,13 @@
 [Unit]
-Description=Allow SSH through ufw on first boot
+Description=Allow SSH and Sunshine through ufw on first boot
 After=ufw.service
 Requires=ufw.service
 
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/ufw allow ssh
+ExecStart=/usr/bin/ufw allow 47984,47989,47990,48010/tcp
+ExecStart=/usr/bin/ufw allow 47998:48000/udp
 ExecStartPost=/usr/bin/systemctl disable ufw-allow-ssh.service
 
 [Install]

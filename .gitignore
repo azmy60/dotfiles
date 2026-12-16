@@ -9,3 +9,5 @@ OVMF_VARS*
 *.log
 data/
 pacoloco/cache/
+__pycache__/
+nixcache/cache/

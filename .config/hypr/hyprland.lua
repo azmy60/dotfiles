@@ -52,8 +52,10 @@ local browser     = "firefox"
 
 hl.on("hyprland.start", function ()
   -- The watcher opens eww windows, so the eww daemon has to be up first.
-  hl.exec_cmd("eww daemon && eww open bar && ~/.config/eww/scripts/empty-workspace-shortcuts.sh")
+  hl.exec_cmd("eww daemon && eww open bar && ~/.config/eww/scripts/empty-workspace-home.sh")
   hl.exec_cmd("awww-daemon")
+  -- mako refuses to start without its accent file, which a fresh install doesn't have yet.
+  hl.exec_cmd("mkdir -p ~/.local/state && touch ~/.local/state/mako-accent && mako")
   -- awww-daemon needs a moment before it accepts a wallpaper.
   hl.exec_cmd("sleep 1 && ~/.config/hypr/wallpaper.sh restore")
 end)
@@ -91,6 +93,14 @@ hl.env("HYPRCURSOR_SIZE", "24")
 ---- LOOK AND FEEL ----
 -----------------------
 
+-- The wallpaper's accent color, written by wallpaper.sh.
+local accent = "#8ab4f8"
+local accent_file = io.open(os.getenv("HOME") .. "/.local/state/wallpaper-accent")
+if accent_file then
+    accent = accent_file:read("l") or accent
+    accent_file:close()
+end
+
 -- Refer to https://wiki.hypr.land/configuring/core/config-options/
 hl.config({
     general = {
@@ -100,7 +110,7 @@ hl.config({
         border_size = 2,
 
         col = {
-            active_border   = { colors = {"rgba(33ccffee)", "rgba(00ff99ee)"}, angle = 45 },
+            active_border   = "rgb(" .. accent:sub(2) .. ")",
             inactive_border = "rgba(595959aa)",
         },
 
@@ -130,8 +140,8 @@ hl.config({
 
         blur = {
             enabled   = true,
-            size      = 3,
-            passes    = 1,
+            size      = 4,
+            passes    = 2,
             vibrancy  = 0.1696,
         },
     },
@@ -349,6 +359,10 @@ hl.define_submap("shortcuts", function()
     hl.bind("Escape", hl.dsp.exec_cmd("~/.config/eww/scripts/shortcuts-overlay.sh close"))
 end)
 
+hl.define_submap("menu", function()
+    hl.bind("Escape", hl.dsp.exec_cmd("~/.config/eww/scripts/menu.sh close"))
+end)
+
 local shortcuts_file = io.open(os.getenv("XDG_RUNTIME_DIR") .. "/hypr-shortcuts.tsv", "w")
 if shortcuts_file then
     shortcuts_file:write(table.concat(shortcuts, "\n"), "\n")
@@ -386,6 +400,19 @@ hl.window_rule({
     },
 
     no_focus = true,
+})
+
+hl.layer_rule({
+    name  = "blur-menu",
+    match = { namespace = "^eww-menu$" },
+    blur  = true,
+})
+
+hl.layer_rule({
+    name  = "blur-home",
+    match = { namespace = "^eww-home$" },
+    blur  = true,
+    ignore_alpha = 0.05,
 })
 
 hl.layer_rule({

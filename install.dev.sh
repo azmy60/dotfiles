@@ -3,8 +3,8 @@ set -euo pipefail
 
 dir=$(dirname "$(realpath "$0")")
 export DEV=1
-export DOTFILES=$dir
 export MIRROR='http://10.0.2.2:9129/repo/archlinux/$repo/os/$arch'
+export NIX_CACHE=http://10.0.2.2:9130
 export SKIP_COUNTDOWN=1
 export ARCHINSTALL_FLAGS='--skip-wkd --skip-ntp --skip-version-check --no-pkg-lookups'
 export DEFAULT_ROOT_PASSWORD=root

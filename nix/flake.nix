@@ -27,6 +27,8 @@
           jq
           nautilus
           neovim
+          moonlight-qt
+          sunshine
           nixgl.packages.x86_64-linux.default
         ];
       };
