@@ -2,3 +2,7 @@ font-family = Iosevka Nerd Font
 background-opacity = 0.85
 background-blur = true
 macos-option-as-alt = true
+cursor-style = block
+shell-integration-features = no-cursor
+font-size = 22
+theme = light:TokyoNight Day,dark:TokyoNight Night

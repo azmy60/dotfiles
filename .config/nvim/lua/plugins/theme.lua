@@ -1,15 +1,14 @@
 return {
   {
-    "catppuccin/nvim",
-    name = "catppuccin",
+    "folke/tokyonight.nvim",
     priority = 1000,
-    opts = {
-      -- flavour = 'latte',
-      flavour = 'frappe',
-      transparent_background = true,
-    },
-    init = function()
-      vim.cmd.colorscheme "catppuccin-nvim"
+    config = function()
+      require("tokyonight").setup({
+        style = "night",
+        light_style = "day",
+        transparent = true,
+      });
+      vim.cmd.colorscheme("tokyonight");
     end,
   },
   {
