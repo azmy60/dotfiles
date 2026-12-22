@@ -9,6 +9,9 @@ elif [ -f "/opt/homebrew/share/zsh-autocomplete/zsh-autocomplete.plugin.zsh" ]; 
   source /opt/homebrew/share/zsh-autocomplete/zsh-autocomplete.plugin.zsh
 fi
 
+bindkey '^[[A' .up-line-or-history
+bindkey '^[OA' .up-line-or-history
+
 HISTFILE=~/.zsh_history
 HISTSIZE=10000
 SAVEHIST=10000
@@ -51,11 +54,8 @@ fi
 unset failed_units
 
 # --- zsh plugins that must be sourced last ---
-if [ -f "/usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh" ]; then
-  source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
-elif [ -f "/opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]; then
-  source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
-fi
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=236'
+zstyle ':completion:*:default' list-colors 'no=38;5;239'
 
 if [ -f "/usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]; then
   source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
