@@ -1,3 +1,4 @@
 font-family = Iosevka Nerd Font
 background-opacity = 0.85
 background-blur = true
+macos-option-as-alt = true
